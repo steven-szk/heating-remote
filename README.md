@@ -1,128 +1,130 @@
-# Heating Remote · 暖气遥控
+# Heating Remote
 
-**给老式暖气面板装一根"机械手指"：不拆面板、不动电线，就能用手机开关暖气。**
+**A small robotic finger for an old heating panel. Control it from your phone without opening the panel or touching the wiring.**
 
-*A non-invasive smart add-on for an old Drayton heating programmer. An ESP32 presses the SELECT button with a servo, reads the red indicator with a light sensor, and works with Apple Home on your home WiFi and with Telegram when you are out. No rewiring.*
+<img src="cad/turntable.gif" width="640" alt="Turntable animation: an orange clamp grips the right side of the heating panel, and a blue servo swings a green finger to press SELECT three times. A black shroud covers the red lamp.">
 
-<img src="cad/assembly.png" width="420" alt="支架装配图：橙色夹架夹在面板右侧，蓝色舵机带动绿色按压臂，黑色遮光套罩住红灯">
+[Watch in higher quality (MP4)](cad/turntable.mp4)
 
-## 为什么做这个
+## Why
 
-很多英国的房子还在用这种老式暖气面板：要开暖气，得走到面板前按三下 SELECT；出门忘了关，就只能让它一直烧。换智能温控器要动接线，租房时不方便。
+Many homes in the UK still have a heating programmer like this Drayton one. To turn the heating on, you walk over and press SELECT three times. If you forget to turn it off before you leave, it stays on. A smart thermostat means changing the wiring, which is often not an option in a rented home.
 
-这个项目换了个思路：面板原样不动，让一个小装置替你按按钮，再看红灯确认有没有按成功。
+This project leaves the panel as it is. A small device presses the button for you, then looks at the red lamp to check that it worked.
 
-## 功能
+## Features
 
-- **在家**：Apple Home 里显示为一个开关，不需要网关或 HomePod
-- **在外面**：用 Telegram 查状态、打开、关闭，只听你一个人的账号
-- **状态是真实的**：读的是面板上的红灯，有人手动按过也会更新
-- **随时能手动**：按压臂平时抬起，不挡 SELECT
+- **At home:** appears in Apple Home as a switch, with no bridge or HomePod needed
+- **Away from home:** check the status and turn the heating on or off in Telegram, from your account only
+- **Real status:** it reads the panel's red lamp, so changes made by hand show up too
+- **Manual control still works:** the finger rests clear of the SELECT button
 
-> **当前进度**：固件已编译通过，支架已在 SolidWorks 里做过装配和干涉检查。**还没有在实物上测试过**，尺寸和角度可能需要微调。
+> **Status:** the firmware compiles, and the bracket has been assembled and checked for interference in SolidWorks. **None of it has been tested on a real panel yet**, so expect to adjust some sizes and angles.
 
-## 工作原理
+## How it works
 
-面板上的 SELECT 每按一下换一档：
+Each press of SELECT moves the panel on by one mode:
 
 ```
 OFF → AUTO → ALL DAY → ON → OFF …
 ```
 
-AUTO 和 ALL DAY 时红灯可能亮也可能灭，所以"按到灯亮为止"并不可靠。但 OFF 时灯一定灭、ON 时一定亮，因此**按一下后灯由亮变灭，就说明刚好回到了 OFF**：
+In AUTO and ALL DAY the red lamp can be lit or unlit, so "press until it lights up" is not reliable. But it is always unlit in OFF and always lit in ON. So **if a press turns the lamp from lit to unlit, the panel has just reached OFF**:
 
-- **关**：一直按，直到灯由亮变灭
-- **开**：先确认在 OFF，再按三下到 ON，最后检查灯是否亮
-- **出错**：按到上限还没成功就停下，并报告失败
+- **Turn off:** press until the lamp goes from lit to unlit
+- **Turn on:** make sure the panel is in OFF, press three times to reach ON, then check that the lamp is lit
+- **If something goes wrong:** stop after a fixed number of presses and report the failure
 
-这套逻辑在 [`panel_logic.h`](heating_remote/panel_logic.h) 里，不含任何硬件代码。
+This logic is in [`panel_logic.h`](heating_remote/panel_logic.h), separate from any hardware code.
 
-## 需要的零件
+## Parts
 
-| 零件 | 说明 |
+| Part | Notes |
 |---|---|
-| ESP32 DevKit | 经典款，芯片写着 ESP32-WROOM-32 |
-| MG90S 舵机 | 带单臂舵盘和自带螺丝 |
-| 光敏三极管 + 10kΩ 电阻 | 能感应红光的可见光型号，例如 TEPT5700 |
-| 470µF 电容 | 耐压 10V 或以上 |
-| 5V 2A USB 充电头和线 | 线长超过 3 米时选 20–22AWG 的粗线 |
-| M4×20 螺丝和螺母、M2 螺丝 | 夹紧和固定舵机 |
-| 1mm 橡胶或泡棉垫、双面泡棉胶 | 保护面板，贴遮光套 |
+| ESP32 DevKit | The classic version, marked ESP32-WROOM-32 |
+| MG90S servo | With its single-arm horn and screws |
+| Phototransistor and 10 kΩ resistor | A visible-light type that responds to red, such as the TEPT5700 |
+| 470 µF capacitor | Rated 10 V or higher |
+| 5 V 2 A USB charger and cable | Use a thick 20–22 AWG cable for runs over 3 m |
+| M4×20 screw and nut, M2 screws | To tighten the clamp and mount the servo |
+| 1 mm rubber or foam, double-sided foam tape | To protect the panel and attach the shroud |
 
-## 接线
+## Wiring
 
-![接线图](wiring.svg)
+![Wiring diagram](wiring.svg)
 
-## 3D 打印支架
+## 3D-printed bracket
 
-打印文件在 [`cad/stl/`](cad/stl)，SolidWorks 2024 源文件在 [`cad/solidworks/`](cad/solidworks)。
+Print files are in [`cad/stl/`](cad/stl). SolidWorks 2024 source files are in [`cad/solidworks/`](cad/solidworks).
 
-| 文件 | 作用 | 打印方向 |
+| File | Purpose | Print orientation |
 |---|---|---|
-| `clamp.STL` | 从右侧夹住面板，装舵机 | 靠墙一面朝下，正面搭板下方加支撑 |
-| `finger.STL` | 按压臂，嵌在舵机单臂上 | 侧面平放，舵臂槽朝上，不用支撑 |
-| `pad.STL` | 夹紧垫，防止螺丝压伤面板 | 螺丝窝朝上 |
-| `light_shroud.STL` | 红灯遮光套，单独贴在面板上 | 底座朝下 |
+| `clamp.STL` | Grips the panel from the right and holds the servo | Wall side down, with supports under the front plate |
+| `finger.STL` | Presses the button; fits over the servo horn | On its side, horn slot up, no supports |
+| `pad.STL` | Keeps the clamp screw from marking the panel | Screw recess up |
+| `light_shroud.STL` | Shields the light sensor; taped over the red lamp | Base down |
 
-支架按这些尺寸设计，你的面板不同就改 [`cad/build.py`](cad/build.py) 开头的数字：
+The bracket is designed for the sizes below. If your panel is different, change the numbers at the top of [`cad/build.py`](cad/build.py).
 
-| 位置 | 尺寸 |
+| Measurement | Size |
 |---|---|
-| 面板 宽 × 高 × 厚 | 15.2 × 9.0 × 2.7 cm |
-| SELECT 中心 | 距顶 4.7 cm，距右 1.7 cm |
-| 红灯中心 | 距顶 4.6 cm，距右约 5.25 cm |
+| Panel width × height × depth | 152 × 90 × 27 mm |
+| Center of SELECT | 47 mm from the top, 17 mm from the right |
+| Center of the red lamp | 46 mm from the top, about 52.5 mm from the right |
 
-重新生成需要 Windows、SolidWorks 2024 和 Python 的 `pywin32`：
-
-```
-python cad/build.py       # 生成零件和 STL
-python cad/assemble.py    # 装配，检查按压臂从按下到抬起有没有干涉
-```
-
-## 安装步骤
-
-### 1. 校准（不联网）
-
-1. 用 Arduino IDE 打开 `heating_remote/heating_remote.ino`，安装 ESP32 开发板支持（用 3.3.7 编译过）。
-2. 把 `secrets.example.h` 复制一份，改名为 `secrets.h`。
-3. 开发板选 **ESP32 Dev Module**，Partition Scheme 选 **Minimal SPIFFS (1.9MB APP with OTA)**。
-4. 上传，打开串口监视器，波特率 115200，结尾选"换行"。
-5. 把传感器罩在红灯上，记下灯亮和灯灭时的 mV，据此改 `config.h` 里的 `LAMP_ON_MV` 和 `LAMP_OFF_MV`。
-6. 先输入 `90`，再装上按压臂，让它快要碰到 SELECT。每次加一点角度，找到刚好按下的位置，填进 `SERVO_PRESS_DEG`。如果它往反方向转，就每次减一点，并把 `SERVO_REST_DEG` 改成比按下角度大 90 左右。
-7. 重新上传，输入 `p` 试按，每次都应该正好换一档。
-
-### 2. 联网
-
-1. 在库管理器里安装 **HomeSpan**（用 2.1.8 编译过）。
-2. 在 `secrets.h` 里填 WiFi 名和密码，必须是 2.4GHz 网络。
-3. 在 Telegram 找 **@BotFather**，发 `/newbot`，把得到的 token 填进 `secrets.h`。
-4. 把 `config.h` 里的 `CALIBRATE` 改成 `0`，上传。
-5. 给你的机器人发任意一条消息，串口会打印你的 chat ID。填进 `TELEGRAM_OWNER`，再上传一次。
-
-### 3. 加到 Apple Home
-
-"家庭"App → 添加配件 → 更多选项 → 选 Heating，配对码 `466-37-726`（HomeSpan 默认值）。提示"未经认证的配件"时，选择仍然添加。
-
-## 安全
-
-- **不要拆开暖气面板**，里面可能有 230V 市电。这个装置只碰外壳和按钮，也不从面板取电。
-- 夹紧螺丝拧到不晃就行，不要把外壳压变形。
-- `secrets.h` 里有 WiFi 密码和 Telegram token，已被 Git 忽略，不要上传。
-
-## 已知限制
-
-- 红灯亮就算"开"，不区分 AUTO、ALL DAY 和 ON。
-- 红灯只表示面板在要求供暖，不代表锅炉此刻一定在烧。
-- 从 OFF 开到 ON 时，如果中途恰好漏按一次，而当时 ALL DAY 也亮灯，装置会停在 ALL DAY 并报告成功。校准时把按压力度调可靠就能避免。
-- 家里断网或装置断电时无法遥控，面板保持原状。
-- 没有 HomePod 或 Apple TV 时，Apple Home 只能在家里的 WiFi 下使用。
-
-## 文件结构
+To rebuild the parts you need Windows, SolidWorks 2024, and Python with `pywin32`:
 
 ```
-heating_remote/   ESP32 固件（Arduino）
-cad/              SolidWorks 建模脚本、源文件和 STL
-wiring.svg        接线图
+python cad/build.py       # create the parts and STL files
+python cad/assemble.py    # assemble them and check the finger's full swing for interference
 ```
 
-本项目与 Drayton、Apple、Telegram 没有关联。
+To render the animation again, you need Blender 5.2 and Pillow. The steps are at the top of [`cad/render/render.py`](cad/render/render.py).
+
+## Setup
+
+### 1. Calibrate (no network)
+
+1. Open `heating_remote/heating_remote.ino` in the Arduino IDE and install ESP32 board support (compiled with 3.3.7).
+2. Copy `secrets.example.h` and name the copy `secrets.h`.
+3. Select the board **ESP32 Dev Module** and the partition scheme **Minimal SPIFFS (1.9MB APP with OTA)**.
+4. Upload, then open the serial monitor at 115200 baud with the line ending set to New Line.
+5. Hold the sensor over the red lamp and note the mV reading when it is lit and unlit. Use them to set `LAMP_ON_MV` and `LAMP_OFF_MV` in `config.h`.
+6. Enter `90`, then fit the finger so that it almost touches SELECT. Increase the angle a little at a time until it just presses the button, and put that angle in `SERVO_PRESS_DEG`. If the finger moves the wrong way, decrease the angle instead, and set `SERVO_REST_DEG` to about 90 more than the press angle.
+7. Upload again and enter `p` to test. Each press should move the panel on by exactly one mode.
+
+### 2. Connect
+
+1. Install **HomeSpan** from the Library Manager (compiled with 2.1.8).
+2. Put your WiFi name and password in `secrets.h`. It must be a 2.4 GHz network.
+3. In Telegram, send `/newbot` to **@BotFather** and put the token it gives you in `secrets.h`.
+4. Set `CALIBRATE` to `0` in `config.h` and upload.
+5. Send your bot any message. The serial monitor shows your chat ID. Put it in `TELEGRAM_OWNER` and upload once more.
+
+### 3. Add it to Apple Home
+
+In the Home app, choose Add Accessory, then More Options, then Heating. The setup code is `466-37-726`, the HomeSpan default. When the app warns about an uncertified accessory, choose Add Anyway.
+
+## Safety
+
+- **Do not open the heating panel.** It may contain 230 V mains wiring. This device only touches the case and the button, and takes no power from the panel.
+- Tighten the clamp screw only until the bracket stops moving, so that it does not bend the case.
+- `secrets.h` holds your WiFi password and Telegram token. Git ignores it; do not upload it.
+
+## Known limits
+
+- A lit lamp counts as "on". The device does not tell AUTO, ALL DAY and ON apart.
+- The lamp shows that the panel is calling for heat, not that the boiler is firing at that moment.
+- If a press is missed on the way from OFF to ON while the lamp is also lit in ALL DAY, the device stops in ALL DAY and reports success. A well-calibrated press avoids this.
+- If the internet or the device's power fails, you cannot control it remotely, and the panel stays as it was.
+- Without a HomePod or Apple TV, Apple Home only works on your home WiFi.
+
+## Files
+
+```
+heating_remote/   ESP32 firmware (Arduino)
+cad/              SolidWorks scripts, source files, STL files and the animation
+wiring.svg        Wiring diagram
+```
+
+This project is not affiliated with Drayton, Apple or Telegram.

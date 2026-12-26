@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#1d2733">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1d2733">
 <rect width="900" height="560" fill="#fff"/>
-<text x="40" y="42" font-size="22" font-weight="700">暖气遥控接线图</text>
+<text x="40" y="42" font-size="22" font-weight="700">Heating Remote wiring</text>
 <g fill="none" stroke-width="4" stroke-linejoin="round">
 <path d="M220 150H340" stroke="#555"/>
 <path d="M560 150H680" stroke="#d33"/>
@@ -17,15 +17,15 @@
 <rect x="40" y="115" width="180" height="70" rx="8"/><rect x="340" y="110" width="220" height="415" rx="8"/>
 <rect x="680" y="125" width="180" height="150" rx="8"/><rect x="680" y="315" width="180" height="100" rx="8"/>
 <rect x="594" y="430" width="52" height="48" rx="4"/><rect x="592" y="72" width="70" height="40" rx="4"/></g>
-<g text-anchor="middle"><text x="130" y="145" font-weight="700">USB 充电头</text><text x="130" y="170">5V 2A 或以上</text>
-<text x="280" y="138" font-size="14">USB 线</text>
+<g text-anchor="middle"><text x="130" y="145" font-weight="700">USB charger</text><text x="130" y="170">5 V, 2 A or more</text>
+<text x="280" y="138" font-size="14">USB cable</text>
 <text x="430" y="300" font-weight="700" font-size="20">ESP32</text><text x="430" y="324" font-size="14">DevKit</text>
 <text x="627" y="98" font-size="14">470µF</text>
 <text x="620" y="460" font-size="15">10kΩ</text></g>
 <text x="352" y="156">USB</text>
 <g text-anchor="end"><text x="548" y="156">5V / VIN</text><text x="548" y="206">GND</text><text x="548" y="256">GPIO 18</text><text x="548" y="346">3V3</text><text x="548" y="396">GPIO 34</text><text x="548" y="506">GND</text></g>
-<g><text x="694" y="156">红线 5V</text><text x="694" y="206">棕线 GND</text><text x="694" y="256">橙线 信号</text><text x="694" y="346">集电极 C</text><text x="694" y="396">发射极 E</text></g>
-<text x="770" y="298" text-anchor="middle" font-weight="700">MG90S 舵机</text><text x="770" y="438" text-anchor="middle" font-weight="700">光敏三极管</text>
-<g font-size="14" fill="#44515f"><text x="674" y="84">电容有正负：</text><text x="674" y="104">长脚接 5V，短脚接 GND</text>
-<text x="40" y="250">· 所有 GND 必须连在一起</text><text x="40" y="278">· 舵机不要接 3V3</text><text x="40" y="306">· 不从暖气面板取电</text><text x="40" y="334">· 接线时先拔掉 USB</text></g>
+<g><text x="694" y="156">Red: 5V</text><text x="694" y="206">Brown: GND</text><text x="694" y="256">Orange: signal</text><text x="694" y="346">Collector (C)</text><text x="694" y="396">Emitter (E)</text></g>
+<text x="770" y="298" text-anchor="middle" font-weight="700">MG90S servo</text><text x="770" y="438" text-anchor="middle" font-weight="700">Phototransistor</text>
+<g font-size="14" fill="#44515f"><text x="674" y="84">Mind the polarity:</text><text x="674" y="104">long leg 5V, short leg GND</text>
+<text x="40" y="250">· Connect all GNDs together</text><text x="40" y="278">· Do not power the servo from 3V3</text><text x="40" y="306">· Take no power from the panel</text><text x="40" y="334">· Unplug USB before wiring</text></g>
 </svg>

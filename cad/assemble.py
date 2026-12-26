@@ -1,4 +1,5 @@
-"""把零件装配起来，检查按压臂在各个位置有没有干涉，并导出预览图。先运行 build.py。"""
+"""Assembles the parts, checks the finger for interference across its swing, and exports a
+preview picture. Run build.py first."""
 import math, os
 import pythoncom
 import win32com.client as w
@@ -11,10 +12,10 @@ math_util = cast(sw.GetMathUtility(), 'IMathUtility')
 
 
 def transform(deg=0.0):
-    """绕舵机轴（平行于 X）转 deg 度；0 = 按下，正值 = 抬起"""
+    """Turn by deg about the servo shaft (parallel to X); 0 = pressed, positive = lifted"""
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
     y, z = PIVOT_Y * mm, PIVOT_Z * mm
-    # SolidWorks 用行向量，所以是转置
+    # transposed, because SolidWorks uses row vectors
     a = [1, 0, 0, 0, c, s, 0, -s, c, 0, y - (y * c - z * s), z - (y * s + z * c), 1, 0, 0, 0]
     v = w.VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, a)
     return math_util.CreateTransform(v)
@@ -47,7 +48,7 @@ for deg in (0, 30, 60, 90):
         hits.append(([cast(c, 'IComponent2').Name2 for c in i.Components], round(i.Volume * 1e9, 2)))
     im.Done()
     box = comps['finger'].GetBox(False, False)
-    print(f'抬起 {deg:2d} 度: 干涉 {hits or "无"}，按压臂 Y[{box[1]/mm:.1f},{box[4]/mm:.1f}] Z[{box[2]/mm:.1f},{box[5]/mm:.1f}]')
+    print(f'lifted {deg:2d} deg: interference {hits or "none"}, finger Y[{box[1]/mm:.1f},{box[4]/mm:.1f}] Z[{box[2]/mm:.1f},{box[5]/mm:.1f}]')
     bad += len(hits)
 
 for c in comps.values():
@@ -58,4 +59,4 @@ assert m.SaveAs3(os.path.join(OUT, 'assembly.SLDASM'), 0, 1) == 0
 assert m.SaveAs3(os.path.join(HERE, 'assembly.png'), 0, 1) == 0
 sw.CloseDoc(m.GetTitle())
 for n in NAMES: sw.CloseDoc(n + '.SLDPRT')
-assert not bad, '有干涉'
+assert not bad, 'interference found'

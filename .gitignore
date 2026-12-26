@@ -1,3 +1,5 @@
 heating_remote/secrets.h
 __pycache__/
 ~$*
+cad/render/frames/
+cad/render/test/

@@ -1,6 +1,8 @@
-"""在 SolidWorks 2024 里生成暖气遥控支架。
-坐标（毫米）：X 向右，0 = 面板右边缘；Y 向上，0 = 面板顶边；Z 从墙面向外，0 = 墙。
-所有零件都按装配位置建模，装配体里原点重合即可。用法：python build.py
+"""Builds the heating remote bracket in SolidWorks 2024.
+Coordinates in mm: X points right, 0 = right edge of the panel; Y points up, 0 = top edge;
+Z points out from the wall, 0 = wall.
+Every part is modeled in its assembled position, so the assembly just lines up the origins.
+Usage: python build.py
 """
 import os, sys, math
 import pythoncom
@@ -11,21 +13,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'solidworks'); STL = os.path.join(HERE, 'stl')
 os.makedirs(OUT, exist_ok=True); os.makedirs(STL, exist_ok=True)
 
-# ---- 实测尺寸 ----
-PW, PH, PT = 152.0, 90.0, 27.0        # 面板 宽 高 厚
-SEL = (-17.0, -47.0)                  # SELECT 中心
-LED = (-52.5, -46.0)                  # 红灯中心
-# ---- 设计尺寸 ----
-PIVOT_Y, PIVOT_Z = -63.0, 38.5        # 舵机轴
-SV_L, SV_W = 23.4, 13.0               # 舵机开口（MG90S 22.8 x 12.4，留 0.3 间隙）
-SV_CY = PIVOT_Y - 5.5                 # 舵机本体中心
-EAR = 14.0                            # 耳孔到本体中心
+# ---- Measured on the panel ----
+PW, PH, PT = 152.0, 90.0, 27.0        # panel width, height, depth
+SEL = (-17.0, -47.0)                  # center of SELECT
+LED = (-52.5, -46.0)                  # center of the red lamp
+# ---- Design sizes ----
+PIVOT_Y, PIVOT_Z = -63.0, 38.5        # servo shaft
+SV_L, SV_W = 23.4, 13.0               # servo opening (MG90S is 22.8 x 12.4, plus 0.3 clearance per side)
+SV_CY = PIVOT_Y - 5.5                 # center of the servo body
+EAR = 14.0                            # from the servo screw holes to the body center
 
 mm = 1e-3
 SW = gencache.EnsureModule('{83A33D31-27C5-11CE-BFD4-00400513BB57}', 0, 32, 0)
-try: sw = w.GetActiveObject('SldWorks.Application')   # 已经打开就直接用
+try: sw = w.GetActiveObject('SldWorks.Application')   # use it if it is already open
 except pythoncom.com_error: sw = w.Dispatch('SldWorks.Application')
 sw.Visible = True
+sw.SetCurrentWorkingDirectory(HERE)   # otherwise SolidWorks writes the last folder used into the files
 
 
 def cast(obj, iface):
@@ -51,7 +54,7 @@ class Part:
             if f.GetTypeName2() == 'RefPlane': self.planes.append(f)
             f = f.GetNextFeature()
 
-    # 平面内的 (a,b)：xy -> X,Y   xz -> X,Z   yz -> Y,Z
+    # (a, b) in each plane: xy -> X,Y   xz -> X,Z   yz -> Y,Z
     def _pt(self, plane, a, b):
         x, y = {'xy': (a, b), 'xz': (a, -b), 'yz': (-b, a)}[plane]
         return x * mm, y * mm, 0.0
@@ -80,16 +83,16 @@ class Part:
         x, y, z = self._pt(plane, a, b)
         assert self.sm.CreateCircleByRadius(x, y, z, d / 2 * mm)
 
-    # 从 lo 到 hi（沿平面法线的全局坐标）拉伸
+    # Extrude from lo to hi, in global coordinates along the plane normal
     def boss(self, plane, draw, lo, hi, name):
-        self.sketch(plane, draw, name + '_草图')
+        self.sketch(plane, draw, name + '_sketch')
         f = self.fm.FeatureExtrusion3(True, False, False, 0, 0, (hi - lo) * mm, 0, False, False, False, False,
                                       0, 0, False, False, False, False, True, True, True,
                                       3, abs(lo) * mm, lo < 0)
         return self._named(f, name)
 
     def cut(self, plane, draw, lo, hi, name):
-        self.sketch(plane, draw, name + '_草图')
+        self.sketch(plane, draw, name + '_sketch')
         f = self.fm.FeatureCut4(True, False, True, 0, 0, (hi - lo) * mm, 0, False, False, False, False,
                                 0, 0, False, False, False, False, False, True, True, True, True, False,
                                 3, abs(lo) * mm, lo < 0, False)
@@ -123,78 +126,81 @@ class Part:
 
 def clamp():
     p = Part('clamp')
-    # C 形夹架：立柱在面板右侧，上下臂夹住面板。下臂短，避开面板底部的螺丝
+    # C-shaped clamp: the column sits right of the panel and the arms grip its top and bottom.
+    # The lower arm is short, to clear the screw under the panel.
     c = [(-26, 1), (0.8, 1), (0.8, -96), (-13, -96), (-13, -104), (8.8, -104), (8.8, 8), (-26, 8)]
-    p.boss('xy', lambda s, k: s.poly(k, c), 4, 26, 'C形夹架')
-    # 顶在面板正面的搭板，连到舵机座。上边停在 -53，离 SELECT 下沿约 2 mm
-    p.boss('xy', lambda s, k: s.rect(k, -6.8, -53, 8.8, -88), 27, 31, '正面搭板')
-    p.boss('xy', lambda s, k: s.rect(k, 0.8, -53, 8.8, -88), 26, 27, '搭板连接')
-    p.boss('yz', lambda s, k: s.rect(k, -50.5, 31, -88, 49.5), -6.8, -2.8, '舵机座')
+    p.boss('xy', lambda s, k: s.poly(k, c), 4, 26, 'C_clamp')
+    # Plate against the front of the panel, leading to the servo mount.
+    # It stops at -53, about 2 mm below SELECT.
+    p.boss('xy', lambda s, k: s.rect(k, -6.8, -53, 8.8, -88), 27, 31, 'front_plate')
+    p.boss('xy', lambda s, k: s.rect(k, 0.8, -53, 8.8, -88), 26, 27, 'plate_link')
+    p.boss('yz', lambda s, k: s.rect(k, -50.5, 31, -88, 49.5), -6.8, -2.8, 'servo_mount')
     h = SV_L / 2; v = SV_W / 2
-    p.cut('yz', lambda s, k: s.rect(k, SV_CY - h, PIVOT_Z - v, SV_CY + h, PIVOT_Z + v), -7.8, -1.8, '舵机开口')
+    p.cut('yz', lambda s, k: s.rect(k, SV_CY - h, PIVOT_Z - v, SV_CY + h, PIVOT_Z + v), -7.8, -1.8, 'servo_opening')
     def ears(s, k):
         for d in (-EAR, EAR): s.circle(k, SV_CY + d, PIVOT_Z, 1.7)
-    p.cut('yz', ears, -7.8, -1.8, '舵机螺丝孔')
-    # 夹紧螺丝 M4：通孔 + 朝上的六角螺母槽
-    p.cut('xz', lambda s, k: s.circle(k, -6, 15, 4.5), -105, -95, 'M4通孔')
+    p.cut('yz', ears, -7.8, -1.8, 'servo_screw_holes')
+    # M4 clamp screw: clearance hole and a hex nut pocket that opens upward
+    p.cut('xz', lambda s, k: s.circle(k, -6, 15, 4.5), -105, -95, 'M4_hole')
     r = 7.3 / math.sqrt(3)
     hexa = [(-6 + r * math.cos(math.radians(60 * i)), 15 + r * math.sin(math.radians(60 * i))) for i in range(6)]
-    p.cut('xz', lambda s, k: s.poly(k, hexa), -99.4, -95, 'M4螺母槽')
+    p.cut('xz', lambda s, k: s.poly(k, hexa), -99.4, -95, 'M4_nut_pocket')
     return p.save()
 
 
 def finger():
     p = Part('finger')
-    # 画在"刚好按下"的位置。侧面轮廓沿 X 拉伸，可平放打印、无支撑
+    # Drawn in the pressed position. The side profile is extruded along X, so it prints flat
+    # with no supports.
     y0, z0 = PIVOT_Y, PIVOT_Z
     tip = SEL[1]
     prof = [(y0, z0 - 4.5), (tip - 3, z0 - 4.5), (tip - 3, 30), (tip - 1.5, 28.5), (tip + 1.5, 28.5),
             (tip + 3, 30), (tip + 3, z0 + 4.5), (y0, z0 + 4.5)]
-    p.boss('yz', lambda s, k: s.poly(k, prof), -21, -13, '按压臂')
-    p.boss('yz', lambda s, k: s.circle(k, y0, z0, 13), -21, -13, '轮毂')
-    # 舵机单臂嵌进去的槽
-    p.cut('yz', lambda s, k: s.circle(k, y0, z0, 7.6), -14.8, -12, '舵臂轮毂槽')
+    p.boss('yz', lambda s, k: s.poly(k, prof), -21, -13, 'finger_arm')
+    p.boss('yz', lambda s, k: s.circle(k, y0, z0, 13), -21, -13, 'hub')
+    # Pocket for the single-arm servo horn
+    p.cut('yz', lambda s, k: s.circle(k, y0, z0, 7.6), -14.8, -12, 'horn_hub_pocket')
     p.cut('yz', lambda s, k: s.poly(k, [(y0, z0 - 3.2), (y0 + 17, z0 - 2.4), (y0 + 17, z0 + 2.4), (y0, z0 + 3.2)]),
-          -14.8, -12, '舵臂槽')
-    p.cut('yz', lambda s, k: s.circle(k, y0, z0, 6), -22, -12, '中心螺丝孔')
-    p.cut('yz', lambda s, k: s.rect(k, y0 + 7, z0 - 1.1, y0 + 14, z0 + 1.1), -22, -12, 'M2固定槽')
+          -14.8, -12, 'horn_pocket')
+    p.cut('yz', lambda s, k: s.circle(k, y0, z0, 6), -22, -12, 'center_screw_hole')
+    p.cut('yz', lambda s, k: s.rect(k, y0 + 7, z0 - 1.1, y0 + 14, z0 + 1.1), -22, -12, 'M2_slot')
     return p.save()
 
 
 def pad():
     p = Part('pad')
-    p.boss('xz', lambda s, k: s.rect(k, -12, 7, -0.5, 23), -95.5, -91, '夹紧垫')
-    p.cut('xz', lambda s, k: s.circle(k, -6, 15, 4.6), -96, -93.5, '螺丝窝')
+    p.boss('xz', lambda s, k: s.rect(k, -12, 7, -0.5, 23), -95.5, -91, 'clamp_pad')
+    p.cut('xz', lambda s, k: s.circle(k, -6, 15, 4.6), -96, -93.5, 'screw_recess')
     return p.save()
 
 
 def shroud():
     p = Part('light_shroud')
     x, y = LED
-    p.boss('xy', lambda s, k: s.rect(k, x - 9, y - 7, x + 9, y + 7), PT, PT + 2, '粘贴底座')
-    p.boss('xy', lambda s, k: s.circle(k, x, y, 10), PT + 2, PT + 13, '遮光筒')
-    p.cut('xy', lambda s, k: s.circle(k, x, y, 5.3), PT - 1, PT + 14, '5mm传感器孔')
-    p.cut('xy', lambda s, k: s.circle(k, x, y, 6.6), PT + 11, PT + 14, '法兰沉台')
+    p.boss('xy', lambda s, k: s.rect(k, x - 9, y - 7, x + 9, y + 7), PT, PT + 2, 'tape_base')
+    p.boss('xy', lambda s, k: s.circle(k, x, y, 10), PT + 2, PT + 13, 'shroud_tube')
+    p.cut('xy', lambda s, k: s.circle(k, x, y, 5.3), PT - 1, PT + 14, 'sensor_hole_5mm')
+    p.cut('xy', lambda s, k: s.circle(k, x, y, 6.6), PT + 11, PT + 14, 'flange_recess')
     return p.save()
 
 
-# ---- 参考件，不打印 ----
+# ---- Reference parts, not printed ----
 def ref_panel():
     p = Part('ref_panel')
-    p.boss('xy', lambda s, k: s.rect(k, -PW, -PH, 0, 0), 0, PT, '面板')
+    p.boss('xy', lambda s, k: s.rect(k, -PW, -PH, 0, 0), 0, PT, 'panel')
     p.boss('xy', lambda s, k: s.rect(k, -29, -51, -5, -43), PT, PT + 1.5, 'SELECT')
-    p.boss('xy', lambda s, k: s.rect(k, -28, -96, -19, -90), 5, 15, '底部螺丝')
+    p.boss('xy', lambda s, k: s.rect(k, -28, -96, -19, -90), 5, 15, 'bottom_screw')
     return p.save(stl=False)
 
 
 def ref_servo():
     p = Part('ref_servo_mg90s')
     y0, y1 = SV_CY - 11.4, SV_CY + 11.4; z0, z1 = PIVOT_Z - 6.2, PIVOT_Z + 6.2
-    e = -2.8                               # 耳朵贴着舵机座右面
-    p.boss('yz', lambda s, k: s.rect(k, y0, z0, y1, z1), e - 5.0, e + 21, '本体')
-    p.boss('yz', lambda s, k: s.rect(k, SV_CY - 16.1, z0, SV_CY + 16.1, z1), e, e + 2.5, '耳')
-    p.boss('yz', lambda s, k: s.circle(k, PIVOT_Y, PIVOT_Z, 11.8), e - 7.4, e - 5.0, '齿轮塔')
-    p.boss('yz', lambda s, k: s.circle(k, PIVOT_Y, PIVOT_Z, 6.8), e - 11.8, e - 7.4, '轴和舵臂轮毂')
+    e = -2.8                               # the ears sit against the right face of the mount
+    p.boss('yz', lambda s, k: s.rect(k, y0, z0, y1, z1), e - 5.0, e + 21, 'body')
+    p.boss('yz', lambda s, k: s.rect(k, SV_CY - 16.1, z0, SV_CY + 16.1, z1), e, e + 2.5, 'ears')
+    p.boss('yz', lambda s, k: s.circle(k, PIVOT_Y, PIVOT_Z, 11.8), e - 7.4, e - 5.0, 'gear_tower')
+    p.boss('yz', lambda s, k: s.circle(k, PIVOT_Y, PIVOT_Z, 6.8), e - 11.8, e - 7.4, 'shaft_and_horn_hub')
     return p.save(stl=False)
 
 
