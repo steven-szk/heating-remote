@@ -1,6 +1,6 @@
-// 复制成 secrets.h 再填。secrets.h 已被 Git 忽略，不会上传。
+// Copy this file to secrets.h and fill it in. secrets.h is ignored by Git and never uploaded.
 #pragma once
-#define WIFI_NAME       "你的WiFi名"        // 必须是 2.4GHz
-#define WIFI_PASSWORD   "你的WiFi密码"
-#define TELEGRAM_TOKEN  ""                  // 在 Telegram 找 @BotFather 发 /newbot 获得；留空 = 不启用
-#define TELEGRAM_OWNER  0LL                 // 你的 chat ID；先留 0，给机器人发条消息，串口会打印出来
+#define WIFI_NAME       "your-wifi-name"    // must be a 2.4 GHz network
+#define WIFI_PASSWORD   "your-wifi-password"
+#define TELEGRAM_TOKEN  ""                  // from @BotFather in Telegram (/newbot); leave empty to disable
+#define TELEGRAM_OWNER  0LL                 // your chat ID; leave 0, message the bot, and read it from the serial monitor

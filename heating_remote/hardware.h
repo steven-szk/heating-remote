@@ -1,4 +1,4 @@
-// 舵机和光敏传感器
+// Servo and light sensor
 #pragma once
 #include <Arduino.h>
 #include "config.h"
@@ -12,7 +12,7 @@ class Hardware : public PanelIO {
     moveTo(SERVO_REST_DEG);
   }
 
-  // 转到位后停掉信号，舵机不会一直嗡嗡响
+  // Stop the signal once in position, so the servo does not keep buzzing
   void moveTo(int deg) {
     drive(deg);
     delay(350);
@@ -26,7 +26,7 @@ class Hardware : public PanelIO {
     delay(SETTLE_MS);
   }
 
-  // 约 100ms 的平均值，滤掉灯闪和噪声
+  // Average over about 100 ms, to filter out flicker and noise
   int lightMv() {
     uint32_t sum = 0;
     for (int i = 0; i < 50; i++) {

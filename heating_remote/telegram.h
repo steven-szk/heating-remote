@@ -1,4 +1,5 @@
-// 在外面用的遥控。ESP32 主动去问 Telegram 有没有新消息，路由器不用开端口。
+// Remote control for when you are out. The ESP32 asks Telegram for new messages, so no router
+// port has to be opened.
 #pragma once
 #include <WiFi.h>
 #include <cJSON.h>
@@ -15,7 +16,7 @@ class TelegramRemote {
 
   void begin() {
     if (!strlen(TELEGRAM_TOKEN)) {
-      Serial.println("[Telegram] 没有填 token，不启用");
+      Serial.println("[Telegram] no token set, disabled");
       return;
     }
     xTaskCreatePinnedToCore([](void *self) { static_cast<TelegramRemote *>(self)->run(); },
@@ -23,14 +24,14 @@ class TelegramRemote {
   }
 
  private:
-  static constexpr int MAX_AGE_S = 120;          // 太旧的指令不执行
+  static constexpr int MAX_AGE_S = 120;          // ignore commands older than this
   static constexpr size_t MAX_REPLY = 32 * 1024;
 
   void run() {
     while (WiFi.status() != WL_CONNECTED) delay(500);
     configTime(0, 0, "pool.ntp.org", "time.google.com");
-    while (time(nullptr) < 1700000000) delay(500);   // 要有准确时间才能判断指令新旧
-    Serial.println("[Telegram] 已启动");
+    while (time(nullptr) < 1700000000) delay(500);   // needed to tell how old a command is
+    Serial.println("[Telegram] running");
 
     for (;;) {
       std::string reply;
@@ -38,12 +39,12 @@ class TelegramRemote {
         delay(5000);
         continue;
       }
-      // 先取编号：哪怕这条消息太长解析不了，也要能跳过它
+      // Read the number first, so that a message too long to parse can still be skipped
       size_t at = reply.find("\"update_id\":");
       if (at == std::string::npos) continue;
       offset_ = strtoll(reply.c_str() + at + 12, nullptr, 10) + 1;
 
-      // 先告诉 Telegram "收到"，再动手。万一中途重启，不会把同一条指令再执行一遍。
+      // Confirm receipt before acting, so a restart halfway never runs the same command twice
       std::string ignored;
       if (!call("getUpdates", updatesBody(0), ignored)) continue;
       handle(reply);
@@ -68,7 +69,7 @@ class TelegramRemote {
     if (cJSON_IsNumber(id) && cJSON_IsNumber(date)) {
       int64_t chat = (int64_t)id->valuedouble;
       if (chat != TELEGRAM_OWNER) {
-        Serial.printf("[Telegram] 忽略陌生 chat ID：%lld（是你的话，填进 secrets.h）\n",
+        Serial.printf("[Telegram] ignored unknown chat ID %lld (if it is yours, put it in secrets.h)\n",
                       (long long)chat);
       } else if (cJSON_IsString(text)) {
         command(text->valuestring, time(nullptr) - (time_t)date->valuedouble);
@@ -78,25 +79,25 @@ class TelegramRemote {
   }
 
   void command(const std::string &text, long age) {
-    bool on = text == "打开", off = text == "关闭";
+    bool on = text == "Turn on", off = text == "Turn off";
     if (!on && !off) {
-      say(heating_.isOn ? "🔴 暖气：开" : "⚪ 暖气：关");
+      say(heating_.isOn ? "🔴 Heating is on" : "⚪ Heating is off");
       return;
     }
     if (age > MAX_AGE_S) {
-      say("这条指令发出太久了，没有执行。需要的话请再按一次。");
+      say("That command was too old, so I ignored it. Send it again if you still want it.");
       return;
     }
     uint32_t req = heating_.request(on);
     if (!req) {
-      say("正忙，请稍后再试。");
+      say("Busy, please try again in a moment.");
       return;
     }
-    say(on ? "正在打开…" : "正在关闭…");
+    say(on ? "Turning on…" : "Turning off…");
     while (!heating_.finished(req)) delay(200);
-    const char *state = heating_.isOn ? "开" : "关";
-    say(heating_.lastOk ? std::string("✅ 完成，暖气：") + state
-                        : std::string("⚠️ 没有成功，请检查装置。红灯显示：") + state);
+    const char *state = heating_.isOn ? "on" : "off";
+    say(heating_.lastOk ? std::string("✅ Done, heating is ") + state
+                        : std::string("⚠️ That did not work, please check the device. The lamp says: ") + state);
   }
 
   void say(const std::string &text) {
@@ -104,15 +105,15 @@ class TelegramRemote {
     cJSON_AddNumberToObject(o, "chat_id", (double)TELEGRAM_OWNER);
     cJSON_AddStringToObject(o, "text", text.c_str());
     cJSON_AddItemToObject(o, "reply_markup", cJSON_Parse(
-        "{\"keyboard\":[[\"状态\"],[\"打开\",\"关闭\"]],\"resize_keyboard\":true}"));
+        "{\"keyboard\":[[\"Status\"],[\"Turn on\",\"Turn off\"]],\"resize_keyboard\":true}"));
     char *body = cJSON_PrintUnformatted(o);
     std::string reply;
-    if (body && !call("sendMessage", body, reply)) Serial.println("[Telegram] 回复失败");
+    if (body && !call("sendMessage", body, reply)) Serial.println("[Telegram] reply failed");
     cJSON_free(body);
     cJSON_Delete(o);
   }
 
-  // HTTPS 请求，用系统自带的根证书验证对方确实是 Telegram
+  // HTTPS request, checked against the built-in root certificates to make sure it is Telegram
   bool call(const char *method, const std::string &body, std::string &reply) {
     std::string url = std::string("https://api.telegram.org/bot") + TELEGRAM_TOKEN + "/" + method;
     esp_http_client_config_t cfg = {};
@@ -135,7 +136,7 @@ class TelegramRemote {
         reply.append(buf, n);
     }
     esp_http_client_cleanup(c);
-    if (status != 200) Serial.printf("[Telegram] %s 失败，HTTP %d\n", method, status);
+    if (status != 200) Serial.printf("[Telegram] %s failed, HTTP %d\n", method, status);
     return status == 200;
   }
 

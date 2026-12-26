@@ -1,12 +1,12 @@
-// 按键逻辑，不含任何硬件代码。
-// SELECT 每按一下：OFF -> AUTO -> ALL DAY -> ON -> OFF
-// OFF 时灯一定灭，ON 时灯一定亮；AUTO 和 ALL DAY 时都有可能。
-// 所以按一下后灯由亮变灭，就说明现在是 OFF。
+// Button logic, with no hardware code.
+// Each press of SELECT moves on one mode: OFF -> AUTO -> ALL DAY -> ON -> OFF
+// The lamp is always unlit in OFF and always lit in ON; in AUTO and ALL DAY it can be either.
+// So if a press turns the lamp from lit to unlit, the panel is now in OFF.
 #pragma once
 
 struct PanelIO {
-  virtual void press() = 0;   // 按一下并等面板反应
-  virtual bool lamp() = 0;    // 红灯是否亮
+  virtual void press() = 0;   // press once and wait for the panel to react
+  virtual bool lamp() = 0;    // is the red lamp lit
 };
 
 class PanelLogic {
@@ -17,7 +17,8 @@ class PanelLogic {
 
   explicit PanelLogic(PanelIO &io) : io_(io) {}
 
-  // 平时定期调用。灯自己变了，说明有人按过或定时器动作，档位不再可信。
+  // Call regularly when idle. If the lamp changes by itself, someone pressed a button or the
+  // timer switched, so the tracked mode can no longer be trusted.
   bool observe() {
     bool now = io_.lamp();
     if (now != lamp_) pos_ = UNKNOWN;
@@ -50,7 +51,8 @@ class PanelLogic {
     lamp_ = io_.lamp();
     if (before && !lamp_) pos_ = OFF;
     else if (pos_ != UNKNOWN) pos_ = (pos_ + 1) % 4;
-    // 推算和红灯矛盾：漏按过，或有人动过。重新找 OFF。
+    // The tracked mode contradicts the lamp: a press was missed or someone touched the panel.
+    // Look for OFF again.
     if ((pos_ == OFF && lamp_) || (pos_ == ON && !lamp_)) pos_ = UNKNOWN;
   }
 

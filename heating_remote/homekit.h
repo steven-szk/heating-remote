@@ -1,4 +1,4 @@
-// Apple Home 里的开关
+// The switch in Apple Home
 #pragma once
 #include <HomeSpan.h>
 #include "heating.h"
@@ -12,12 +12,12 @@ struct HeatingSwitch : Service::Switch {
     power = new Characteristic::On(h.isOn);
   }
 
-  // 在手机上点了开关
+  // The switch was tapped on the phone
   boolean update() override {
     return heating.request(power->getNewVal()) != 0;
   }
 
-  // 让手机上的状态跟着红灯走。正在按的时候先不动，免得来回跳。
+  // Keep the phone in step with the red lamp. Hold still while pressing, to avoid flicker.
   void loop() override {
     if (!heating.busy() && power->timeVal() > 1000 && power->getVal<bool>() != heating.isOn)
       power->setVal(heating.isOn.load());
@@ -30,6 +30,6 @@ inline void homekitBegin(Heating &heating) {
   new SpanAccessory();
   new Service::AccessoryInformation();
   new Characteristic::Identify();
-  new Characteristic::Name("暖气");
+  new Characteristic::Name("Heating");
   new HeatingSwitch(heating);
 }

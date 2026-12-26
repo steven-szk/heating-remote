@@ -1,4 +1,4 @@
-// 暖气遥控：替你按 Drayton 面板的 SELECT，并用红灯确认状态
+// Heating remote: presses SELECT on a Drayton panel and checks the result by its red lamp
 #include "config.h"
 #include "hardware.h"
 
@@ -9,9 +9,9 @@ Hardware hw;
 void setup() {
   Serial.begin(115200);
   hw.begin();
-  Serial.println("\n校准模式（串口 115200，结尾选\"换行\"）");
-  Serial.println("  输入 0-180：舵机转到这个角度");
-  Serial.println("  输入 p：按一下（用 config.h 里的角度）");
+  Serial.println("\nCalibration mode (115200 baud, line ending: New Line)");
+  Serial.println("  0-180: move the servo to this angle");
+  Serial.println("  p: press once, using the angles in config.h");
 }
 
 void loop() {
@@ -21,7 +21,7 @@ void loop() {
     if (s == "p") hw.press();
     else if (s.length() && isDigit(s[0])) hw.moveTo(s.toInt());
   }
-  Serial.printf("光线 %4d mV -> 红灯%s\n", hw.lightMv(), hw.lamp() ? "亮" : "灭");
+  Serial.printf("light %4d mV -> lamp %s\n", hw.lightMv(), hw.lamp() ? "lit" : "unlit");
   delay(500);
 }
 

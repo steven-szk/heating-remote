@@ -1,4 +1,5 @@
-// 唯一操作面板的任务。Apple Home 和 Telegram 都只向它提交请求，不会互相抢。
+// The only task that operates the panel. Apple Home and Telegram just send it requests,
+// so they never fight over the button.
 #pragma once
 #include <atomic>
 #include "hardware.h"
@@ -13,7 +14,7 @@ class Heating {
                             "heating", 4096, this, 1, nullptr, 1);
   }
 
-  // 返回请求编号；0 表示排队已满
+  // Returns the request number; 0 means the queue is full
   uint32_t request(bool on) {
     Request r{++lastId_, on};
     pending_++;
@@ -27,8 +28,8 @@ class Heating {
   bool busy() const { return pending_ > 0; }
   bool finished(uint32_t id) const { return doneId_ >= id; }
 
-  std::atomic<bool> isOn{false};     // 红灯的实际状态
-  std::atomic<bool> lastOk{true};    // 最近一次操作是否成功
+  std::atomic<bool> isOn{false};     // what the red lamp actually shows
+  std::atomic<bool> lastOk{true};    // whether the last operation worked
 
  private:
   struct Request { uint32_t id; bool on; };
@@ -42,8 +43,8 @@ class Heating {
         lastOk = ok;
         doneId_ = r.id;
         pending_--;
-        Serial.printf("[面板] 请求%s：%s，红灯%s\n", r.on ? "开" : "关",
-                      ok ? "成功" : "失败", isOn ? "亮" : "灭");
+        Serial.printf("[panel] request %s: %s, lamp %s\n", r.on ? "on" : "off",
+                      ok ? "done" : "failed", isOn ? "lit" : "unlit");
       } else {
         isOn = logic_.observe();
       }
