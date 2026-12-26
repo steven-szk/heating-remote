@@ -10,8 +10,8 @@ class Heating {
     hw_.begin();
     queue_ = xQueueCreate(4, sizeof(Request));
     isOn = logic_.observe();
-    xTaskCreatePinnedToCore([](void *self) { static_cast<Heating *>(self)->run(); },
-                            "heating", 4096, this, 1, nullptr, 1);
+    xTaskCreate([](void *self) { static_cast<Heating *>(self)->run(); },
+                "heating", 4096, this, 1, nullptr);
   }
 
   // Returns the request number; 0 means the queue is full
@@ -37,7 +37,7 @@ class Heating {
   void run() {
     Request r;
     for (;;) {
-      if (xQueueReceive(queue_, &r, pdMS_TO_TICKS(200)) == pdTRUE) {
+      if (xQueueReceive(queue_, &r, pdMS_TO_TICKS(LAMP_CHECK_MS)) == pdTRUE) {
         bool ok = r.on ? logic_.turnOn() : logic_.turnOff();
         isOn = logic_.lampOn();
         lastOk = ok;

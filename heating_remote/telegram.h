@@ -19,12 +19,13 @@ class TelegramRemote {
       Serial.println("[Telegram] no token set, disabled");
       return;
     }
-    xTaskCreatePinnedToCore([](void *self) { static_cast<TelegramRemote *>(self)->run(); },
-                            "telegram", 10240, this, 1, nullptr, 0);
+    xTaskCreate([](void *self) { static_cast<TelegramRemote *>(self)->run(); },
+                "telegram", 10240, this, 1, nullptr);
   }
 
  private:
   static constexpr int MAX_AGE_S = 120;          // ignore commands older than this
+  static constexpr int POLL_S = 50;              // how long Telegram holds a request open
   static constexpr size_t MAX_REPLY = 32 * 1024;
 
   void run() {
@@ -35,7 +36,7 @@ class TelegramRemote {
 
     for (;;) {
       std::string reply;
-      if (!call("getUpdates", updatesBody(25), reply)) {
+      if (!call("getUpdates", updatesBody(POLL_S), reply)) {
         delay(5000);
         continue;
       }
@@ -113,33 +114,54 @@ class TelegramRemote {
     cJSON_Delete(o);
   }
 
-  // HTTPS request, checked against the built-in root certificates to make sure it is Telegram
+  // HTTPS request, checked against the built-in root certificates to make sure it is Telegram.
+  // The connection stays open between requests, because setting up a new one takes a lot of work.
   bool call(const char *method, const std::string &body, std::string &reply) {
-    std::string url = std::string("https://api.telegram.org/bot") + TELEGRAM_TOKEN + "/" + method;
-    esp_http_client_config_t cfg = {};
-    cfg.url = url.c_str();
-    cfg.method = HTTP_METHOD_POST;
-    cfg.timeout_ms = 35000;
-    cfg.crt_bundle_attach = esp_crt_bundle_attach;
-    esp_http_client_handle_t c = esp_http_client_init(&cfg);
-    if (!c) return false;
-    esp_http_client_set_header(c, "Content-Type", "application/json");
-
-    int status = 0;
-    if (esp_http_client_open(c, body.size()) == ESP_OK &&
-        esp_http_client_write(c, body.data(), body.size()) == (int)body.size() &&
-        esp_http_client_fetch_headers(c) >= 0) {
-      status = esp_http_client_get_status_code(c);
-      char buf[512];
-      int n;
-      while (reply.size() < MAX_REPLY && (n = esp_http_client_read(c, buf, sizeof buf)) > 0)
-        reply.append(buf, n);
-    }
-    esp_http_client_cleanup(c);
+    bool reused = client_ != nullptr;
+    int status = send(method, body, reply);
+    if (status < 0 && reused) status = send(method, body, reply);   // it had gone stale, so start afresh
     if (status != 200) Serial.printf("[Telegram] %s failed, HTTP %d\n", method, status);
     return status == 200;
   }
 
+  // Returns the HTTP status, or -1 if there was no answer
+  int send(const char *method, const std::string &body, std::string &reply) {
+    std::string url = std::string("https://api.telegram.org/bot") + TELEGRAM_TOKEN + "/" + method;
+    if (!client_) {
+      esp_http_client_config_t cfg = {};
+      cfg.url = url.c_str();
+      cfg.method = HTTP_METHOD_POST;
+      cfg.timeout_ms = (POLL_S + 10) * 1000;
+      cfg.crt_bundle_attach = esp_crt_bundle_attach;
+      cfg.keep_alive_enable = true;
+      cfg.user_data = this;
+      cfg.event_handler = [](esp_http_client_event_t *e) {
+        auto *self = static_cast<TelegramRemote *>(e->user_data);
+        if (e->event_id == HTTP_EVENT_ON_DATA && self->reply_ && self->reply_->size() < MAX_REPLY)
+          self->reply_->append(static_cast<char *>(e->data), e->data_len);
+        return ESP_OK;
+      };
+      client_ = esp_http_client_init(&cfg);
+      if (!client_) return -1;
+      esp_http_client_set_header(client_, "Content-Type", "application/json");
+    }
+    reply.clear();
+    reply_ = &reply;
+    esp_http_client_set_url(client_, url.c_str());
+    esp_http_client_set_post_field(client_, body.data(), body.size());
+    esp_err_t err = esp_http_client_perform(client_);
+    int status = err == ESP_OK ? esp_http_client_get_status_code(client_) : -1;
+    reply_ = nullptr;
+    esp_http_client_set_post_field(client_, nullptr, 0);
+    if (err != ESP_OK) {
+      esp_http_client_cleanup(client_);
+      client_ = nullptr;
+    }
+    return status;
+  }
+
+  esp_http_client_handle_t client_ = nullptr;
+  std::string *reply_ = nullptr;
   Heating &heating_;
   int64_t offset_ = 0;
 };

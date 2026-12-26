@@ -23,6 +23,15 @@ SV_L, SV_W = 23.4, 13.0               # servo opening (MG90S is 22.8 x 12.4, plu
 SV_CY = PIVOT_Y - 5.5                 # center of the servo body
 EAR = 14.0                            # from the servo screw holes to the body center
 
+# ---- Electronics box: ESP32-C3 board with a 0.42 inch OLED, USB-C facing down ----
+BW, BH = 20.5, 25.0                   # board width and height
+BX, BY = 11.8, -20.1                  # lower left corner of the board
+BZ0, BZ1 = 27.0, 28.2                 # back and front of the board
+OX0, OY0, OX1, OY1 = 9.8, -22.0, 34.3, 7.0    # outside of the box; 1 mm of foam tape at X 8.8-9.8
+OZ0, RIM, OZ1 = 4.0, 32.4, 34.0       # back of the box, top of its walls, front of the lid
+WALL = 1.6
+USB = (BX + BW / 2 - 6.25, BX + BW / 2 + 6.25)     # opening for the USB-C plug
+
 mm = 1e-3
 SW = gencache.EnsureModule('{83A33D31-27C5-11CE-BFD4-00400513BB57}', 0, 32, 0)
 try: sw = w.GetActiveObject('SldWorks.Application')   # use it if it is already open
@@ -184,7 +193,55 @@ def shroud():
     return p.save()
 
 
+def box():
+    p = Part('box')
+    ix0, iy0, ix1, iy1 = OX0 + WALL, OY0 + WALL, OX1 - WALL, OY1 - WALL
+    p.boss('xy', lambda s, k: s.rect(k, OX0, OY0, OX1, OY1), OZ0, RIM, 'block')
+    p.cut('xy', lambda s, k: s.rect(k, ix0, iy0, ix1, iy1), OZ0 + WALL, RIM + 1, 'inside')
+    # Four posts carry the corners of the board and leave room for the header pins and plugs
+    for i, (x0, x1, y0, y1) in enumerate([(BX + 3, BX + 5.5, iy0, BY + 2.5), (BX + BW - 5.5, BX + BW - 3, iy0, BY + 2.5),
+                                          (ix0, BX + 3.5, BY + BH - 3, iy1), (BX + BW - 3.5, ix1, BY + BH - 3, iy1)]):
+        p.boss('xy', lambda s, k: s.rect(k, x0, y0, x1, y1), OZ0 + WALL - .5, BZ0, f'post_{i + 1}')
+    p.cut('xz', lambda s, k: s.rect(k, USB[0], 26.3, USB[1], RIM + 1), OY0 - 1, iy0 + .01, 'usb_opening')
+    # Servo and sensor wires. Wide enough for a 3-pin plug.
+    p.cut('xz', lambda s, k: s.rect(k, BX + 5.8, 8, BX + BW - 5.8, 14), OY0 - 1, iy0 + .01, 'wire_opening')
+    return p.save()
+
+
+def lid():
+    p = Part('lid')
+    p.boss('xy', lambda s, k: s.rect(k, OX0, OY0, OX1, OY1), RIM, OZ1, 'plate')
+    # Lip that grips the inside of the box
+    a, b = WALL + .15, WALL + .15 + 1.2
+    def lip(s, k):
+        for d in (a, b): s.rect(k, OX0 + d, OY0 + d, OX1 - d, OY1 - d)
+    p.boss('xy', lip, 30.4, RIM + .5, 'lip')
+    # Four feet hold the corners of the board down
+    for i, (x0, x1) in enumerate([(OX0 + a, OX0 + b), (OX1 - b, OX1 - a)]):
+        for j, (y0, y1) in enumerate([(OY0 + a, BY + 1), (BY + BH - 2.5, OY1 - a)]):
+            p.boss('xy', lambda s, k: s.rect(k, x0, y0, x1, y1), BZ1 + .1, 31, f'foot_{2 * i + j + 1}')
+    p.cut('xy', lambda s, k: s.rect(k, USB[0], OY0 - 1, USB[1], OY0 + b + .1), 28, OZ1 + 1, 'usb_opening')
+    cx, cy = BX + BW / 2, BY + 15
+    p.cut('xy', lambda s, k: s.rect(k, cx - 6, cy - 4, cx + 6, cy + 4), RIM - 1, OZ1 + 1, 'screen_window')
+    p.cut('xy', lambda s, k: s.circle(k, BX + BW - 3.9, BY + 23.1, 2.6), RIM - 1, OZ1 + 1, 'boot_button_hole')
+    return p.save()
+
+
 # ---- Reference parts, not printed ----
+def ref_board():
+    p = Part('ref_board')
+    p.boss('xy', lambda s, k: s.rect(k, BX, BY, BX + BW, BY + BH), BZ0, BZ1, 'pcb')
+    cx = BX + BW / 2
+    p.boss('xy', lambda s, k: s.rect(k, cx - 4.5, BY - 1, cx + 4.5, BY + 6.3), BZ1, BZ1 + 3.2, 'usb_c')
+    p.boss('xy', lambda s, k: s.rect(k, cx - 6, BY + 9, cx + 6, BY + 19.5), BZ1, BZ1 + 3, 'oled')
+    for i, x in enumerate((BX + 3.9, BX + BW - 3.9)):
+        p.boss('xy', lambda s, k: s.rect(k, x - 2, BY + 21.5, x + 2, BY + 24.7), BZ1, BZ1 + 2, f'button_{i + 1}')
+    # Header pins with jumper wire plugs behind the board
+    for i, x in enumerate((BX + 1.36, BX + BW - 1.36)):
+        p.boss('xy', lambda s, k: s.rect(k, x - 1.27, BY + 1.1, x + 1.27, BY + 21.4), BZ0 - 16.5, BZ0, f'plugs_{i + 1}')
+    return p.save(stl=False)
+
+
 def ref_panel():
     p = Part('ref_panel')
     p.boss('xy', lambda s, k: s.rect(k, -PW, -PH, 0, 0), 0, PT, 'panel')
@@ -205,7 +262,7 @@ def ref_servo():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['clamp', 'finger', 'pad', 'shroud', 'ref_panel', 'ref_servo']
+    todo = sys.argv[1:] or ['clamp', 'finger', 'pad', 'shroud', 'box', 'lid', 'ref_panel', 'ref_servo', 'ref_board']
     for n in todo:
         print(n, flush=True)
         try: globals()[n]()

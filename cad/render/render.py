@@ -52,7 +52,7 @@ spin = bpy.data.objects.new('spin', None); root = bpy.data.objects.new('cad', No
 for o in (spin, root): sc.collection.objects.link(o)
 root.parent = spin
 root.rotation_euler = (math.radians(90), 0, 0)           # CAD is Y up, Blender is Z up
-root.location = (7.2, 1.6, 4.8)                          # put the middle of the model on the turning axis
+root.location = (5.9, 1.6, 4.8)                          # put the middle of the model on the turning axis
 
 
 def finish(o, mat, bevel):
@@ -93,6 +93,22 @@ stl('stl/pad.STL', (-12, -95.5, 7), material('dark', (.05, .05, .06), .6), .3)
 stl('stl/light_shroud.STL', (-61.5, -53, 27), material('black', (.02, .02, .025), .45), .3)
 stl('render/ref/ref_servo_mg90s.STL', (-14.6, -84.6, 32.3), material('servo', (.03, .13, .55), .3), .4)
 finger = stl('stl/finger.STL', (-21, -69.5, 28.5), material('green', (.02, .38, .20), .4), .4, PIVOT)
+stl('render/ref/ref_board.STL', (11.8, -21.1, 10.5), material('board', (.03, .03, .05), .4), 0)
+stl('stl/box.STL', (9.8, -22, 4), bpy.data.materials['orange'], .5)
+stl('stl/lid.STL', (9.8, -22, 28.3), material('lid', (.92, .40, .12), .42), .3)
+
+
+def screen_text(words):
+    """Text on the OLED"""
+    c = bpy.data.curves.new(words, 'FONT'); c.body = words; c.size = 4.4 * S
+    c.align_x = 'CENTER'; c.align_y = 'CENTER'
+    o = bpy.data.objects.new(words, c); sc.collection.objects.link(o); o.parent = root
+    o.location = Vector((22.05, -5.1, 31.3)) * S
+    c.materials.append(material('glow ' + words, (.55, .85, 1), .5, 0, 3))
+    return o
+
+
+off_text, on_text = screen_text('OFF'), screen_text('ON')
 
 box(-29.1, -51.1, 26.9, -4.9, -42.9, 28.52, material('select', (.62, .56, .42), .45), .5)
 ground = material('ground', (.72, .78, .84), .6)
@@ -147,6 +163,9 @@ pose(43); START = -30 - math.degrees(spin.rotation_euler[2])     # slowest while
 for f in range(1, N + 1):
     pose(f)
     spin.keyframe_insert('rotation_euler', frame=f); finger.keyframe_insert('rotation_euler', frame=f)
+    for o, hidden in ((off_text, f >= 74), (on_text, f < 74)):      # the third press lands around frame 69
+        o.hide_render = hidden
+        o.keyframe_insert('hide_render', frame=f)
 
 os.makedirs(FRAMES, exist_ok=True)
 sc.render.image_settings.file_format = 'PNG'

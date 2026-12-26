@@ -5,9 +5,10 @@ import pythoncom
 import win32com.client as w
 from build import sw, SW, cast, OUT, HERE, TEMPLATES, PIVOT_Y, PIVOT_Z, mm
 
-NAMES = ['ref_panel', 'clamp', 'pad', 'light_shroud', 'ref_servo_mg90s', 'finger']
+NAMES = ['ref_panel', 'clamp', 'pad', 'light_shroud', 'ref_servo_mg90s', 'finger', 'ref_board', 'box', 'lid']
 COLORS = {'ref_panel': (.93, .91, .85), 'ref_servo_mg90s': (.25, .45, .8), 'clamp': (.95, .55, .2),
-          'finger': (.2, .65, .45), 'pad': (.3, .3, .32), 'light_shroud': (.2, .2, .22)}
+          'finger': (.2, .65, .45), 'pad': (.3, .3, .32), 'light_shroud': (.2, .2, .22),
+          'box': (.95, .55, .2), 'lid': (.98, .75, .45), 'ref_board': (.15, .15, .3)}
 math_util = cast(sw.GetMathUtility(), 'IMathUtility')
 
 

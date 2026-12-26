@@ -19,13 +19,13 @@
 <rect x="594" y="430" width="52" height="48" rx="4"/><rect x="592" y="72" width="70" height="40" rx="4"/></g>
 <g text-anchor="middle"><text x="130" y="145" font-weight="700">USB charger</text><text x="130" y="170">5 V, 2 A or more</text>
 <text x="280" y="138" font-size="14">USB cable</text>
-<text x="430" y="300" font-weight="700" font-size="20">ESP32</text><text x="430" y="324" font-size="14">DevKit</text>
+<text x="430" y="300" font-weight="700" font-size="20">ESP32-C3</text><text x="430" y="324" font-size="14">with 0.42" OLED</text>
 <text x="627" y="98" font-size="14">470µF</text>
 <text x="620" y="460" font-size="15">10kΩ</text></g>
-<text x="352" y="156">USB</text>
-<g text-anchor="end"><text x="548" y="156">5V / VIN</text><text x="548" y="206">GND</text><text x="548" y="256">GPIO 18</text><text x="548" y="346">3V3</text><text x="548" y="396">GPIO 34</text><text x="548" y="506">GND</text></g>
+<text x="352" y="156">USB-C</text>
+<g text-anchor="end"><text x="548" y="156">5V</text><text x="548" y="206">GND</text><text x="548" y="256">GPIO 10</text><text x="548" y="346">3V3</text><text x="548" y="396">GPIO 1</text><text x="548" y="506">GND</text></g>
 <g><text x="694" y="156">Red: 5V</text><text x="694" y="206">Brown: GND</text><text x="694" y="256">Orange: signal</text><text x="694" y="346">Collector (C)</text><text x="694" y="396">Emitter (E)</text></g>
 <text x="770" y="298" text-anchor="middle" font-weight="700">MG90S servo</text><text x="770" y="438" text-anchor="middle" font-weight="700">Phototransistor</text>
 <g font-size="14" fill="#44515f"><text x="674" y="84">Mind the polarity:</text><text x="674" y="104">long leg 5V, short leg GND</text>
-<text x="40" y="250">· Connect all GNDs together</text><text x="40" y="278">· Do not power the servo from 3V3</text><text x="40" y="306">· Take no power from the panel</text><text x="40" y="334">· Unplug USB before wiring</text></g>
+<text x="40" y="250">· The board has one GND pin: join all</text><text x="40" y="272">  the GND wires, then connect them to it</text><text x="40" y="298">· Do not power the servo from 3V3</text><text x="40" y="324">· Take no power from the panel</text><text x="40" y="350">· Unplug USB before wiring</text></g>
 </svg>

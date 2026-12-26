@@ -10,9 +10,15 @@
 #define USE_HOMEKIT 1
 #endif
 
-// Pins for the classic ESP32 DevKit / WROOM-32; the S3, C3 and others need different ones
-constexpr int PIN_SERVO = 18;
-constexpr int PIN_LIGHT = 34;
+// Pins for the ESP32-C3 board with the built-in 0.42 inch OLED
+constexpr int PIN_SERVO = 10;
+constexpr int PIN_LIGHT = 1;           // must be one of GPIO 0-4, which can read a voltage
+#if CONFIG_IDF_TARGET_ESP32S3
+constexpr int PIN_BUTTON = 0;          // an ESP32-S3-Zero also works, for example to test without a screen
+#else
+constexpr int PIN_BUTTON = 9;          // BOOT button on the board: wakes the screen
+#endif
+constexpr int PIN_SDA = 5, PIN_SCL = 6;   // wired to the OLED on the board
 
 // Servo angles, found in calibration mode. Rest and press are about 90 degrees apart.
 constexpr int SERVO_REST_DEG  = 10;    // released, clear of the button
@@ -24,3 +30,10 @@ constexpr int SETTLE_MS       = 900;   // wait after release before reading the 
 // between them with a gap
 constexpr int LAMP_ON_MV  = 1200;      // above this = lit
 constexpr int LAMP_OFF_MV = 700;       // below this = unlit
+
+// Power saving
+constexpr int CPU_MHZ       = 80;      // the lowest speed that WiFi works at
+constexpr int LAMP_CHECK_MS = 1000;    // how often to look at the lamp when idle
+constexpr int SCREEN_BRIGHT_S = 30;    // full brightness for this long after a change
+constexpr bool SCREEN_STAYS_ON = true; // true = then dim the screen, false = switch it off
+constexpr bool SCREEN_FLIP = false;    // set to true if the text is upside down
