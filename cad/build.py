@@ -22,8 +22,18 @@ SV_CY = PIVOT_Y - 5.5                 # 舵机本体中心
 EAR = 14.0                            # 耳孔到本体中心
 
 mm = 1e-3
-gencache.EnsureModule('{83A33D31-27C5-11CE-BFD4-00400513BB57}', 0, 32, 0)
-sw = w.Dispatch('SldWorks.Application')
+SW = gencache.EnsureModule('{83A33D31-27C5-11CE-BFD4-00400513BB57}', 0, 32, 0)
+try: sw = w.GetActiveObject('SldWorks.Application')   # 已经打开就直接用
+except pythoncom.com_error: sw = w.Dispatch('SldWorks.Application')
+sw.Visible = True
+
+
+def cast(obj, iface):
+    cls = getattr(SW, iface)
+    ole = getattr(obj, '_oleobj_', obj)
+    return cls(ole.QueryInterface(cls.CLSID, pythoncom.IID_IDispatch))
+
+
 TEMPLATES = r'C:\ProgramData\SOLIDWORKS\SOLIDWORKS 2024\templates'
 
 
@@ -32,12 +42,12 @@ class Part:
         self.name = name
         self.m = sw.NewDocument(os.path.join(TEMPLATES, 'Part.PRTDOT'), 0, 0, 0)
         assert self.m, 'cannot create part'
-        self.m = w.CastTo(self.m, 'IModelDoc2')
+        self.m = cast(self.m, 'IModelDoc2')
         self.sm = self.m.SketchManager; self.fm = self.m.FeatureManager
         self.planes = []
         f = self.m.FirstFeature()
         while f and len(self.planes) < 3:
-            f = w.CastTo(f, 'IFeature')
+            f = cast(f, 'IFeature')
             if f.GetTypeName2() == 'RefPlane': self.planes.append(f)
             f = f.GetNextFeature()
 
@@ -53,8 +63,8 @@ class Part:
         self.sm.AddToDB = True
         draw(self, plane)
         self.sm.AddToDB = False
-        sk = w.CastTo(self.sm.ActiveSketch, 'IFeature')
         self.sm.InsertSketch(True)
+        sk = cast(self.m.FeatureByPositionReverse(0), 'IFeature')
         sk.Name = name
         self.m.ClearSelection2(True)
         sk.Select2(False, 0)
@@ -87,12 +97,12 @@ class Part:
 
     def _named(self, f, name):
         assert f, f'{self.name}: feature failed: {name}'
-        f = w.CastTo(f, 'IFeature'); f.Name = name
+        f = cast(f, 'IFeature'); f.Name = name
         self.m.ClearSelection2(True)
         return f
 
     def bodies(self):
-        return [w.CastTo(b, 'IBody2') for b in (w.CastTo(self.m, 'IPartDoc').GetBodies2(0, True) or [])]
+        return [cast(b, 'IBody2') for b in (cast(self.m, 'IPartDoc').GetBodies2(0, True) or [])]
 
     def report(self):
         bs = self.bodies()
@@ -116,9 +126,9 @@ def clamp():
     # C 形夹架：立柱在面板右侧，上下臂夹住面板。下臂短，避开面板底部的螺丝
     c = [(-26, 1), (0.8, 1), (0.8, -96), (-13, -96), (-13, -104), (8.8, -104), (8.8, 8), (-26, 8)]
     p.boss('xy', lambda s, k: s.poly(k, c), 4, 26, 'C形夹架')
-    # 顶在面板正面的搭板，连到舵机座
-    p.boss('xy', lambda s, k: s.rect(k, -6.8, -50.5, 8.8, -88), 27, 31, '正面搭板')
-    p.boss('xy', lambda s, k: s.rect(k, 0.8, -50.5, 8.8, -88), 26, 27, '搭板连接')
+    # 顶在面板正面的搭板，连到舵机座。上边停在 -53，离 SELECT 下沿约 2 mm
+    p.boss('xy', lambda s, k: s.rect(k, -6.8, -53, 8.8, -88), 27, 31, '正面搭板')
+    p.boss('xy', lambda s, k: s.rect(k, 0.8, -53, 8.8, -88), 26, 27, '搭板连接')
     p.boss('yz', lambda s, k: s.rect(k, -50.5, 31, -88, 49.5), -6.8, -2.8, '舵机座')
     h = SV_L / 2; v = SV_W / 2
     p.cut('yz', lambda s, k: s.rect(k, SV_CY - h, PIVOT_Z - v, SV_CY + h, PIVOT_Z + v), -7.8, -1.8, '舵机开口')
@@ -191,4 +201,6 @@ def ref_servo():
 if __name__ == '__main__':
     todo = sys.argv[1:] or ['clamp', 'finger', 'pad', 'shroud', 'ref_panel', 'ref_servo']
     for n in todo:
-        print(n); globals()[n]()
+        print(n, flush=True)
+        try: globals()[n]()
+        finally: sw.CloseDoc(cast(sw.ActiveDoc, 'IModelDoc2').GetTitle())
