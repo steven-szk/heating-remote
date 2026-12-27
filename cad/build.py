@@ -30,6 +30,9 @@ BZ0, BZ1 = 27.0, 28.2                 # back and front of the board
 OX0, OY0, OX1, OY1 = 9.8, -22.0, 34.3, 7.0    # outside of the box; 1 mm of foam tape at X 8.8-9.8
 OZ0, RIM, OZ1 = 4.0, 32.4, 34.0       # back of the box, top of its walls, front of the lid
 WALL = 1.6
+# Two M3x12 screws hold the lid. For each: center, corners of its ear, corners of the slot its nut slides into
+LID_SCREWS = [((13.5, 10.8), (9.8, 6, 17.2, 14.6), (10.65, 7.5, 16.35, 15.6)),
+              ((33.2, -25.7), (28.9, -29.6, 36.7, -21), (29.9, -28.55, 37.7, -22.85))]
 USB = (BX + BW / 2 - 6.25, BX + BW / 2 + 6.25)     # opening for the USB-C plug
 
 mm = 1e-3
@@ -197,6 +200,11 @@ def box():
     p = Part('box')
     ix0, iy0, ix1, iy1 = OX0 + WALL, OY0 + WALL, OX1 - WALL, OY1 - WALL
     p.boss('xy', lambda s, k: s.rect(k, OX0, OY0, OX1, OY1), OZ0, RIM, 'block')
+    # Ears for the lid screws. The nuts slide in from the top and from the right.
+    for i, ((x, y), ear, slot) in enumerate(LID_SCREWS):
+        p.boss('xy', lambda s, k: s.rect(k, *ear), OZ0, RIM, f'ear_{i + 1}')
+        p.cut('xy', lambda s, k: s.circle(k, x, y, 3.4), 20, RIM + 1, f'screw_hole_{i + 1}')
+        p.cut('xy', lambda s, k: s.rect(k, *slot), 24.5, 27.2, f'nut_slot_{i + 1}')
     p.cut('xy', lambda s, k: s.rect(k, ix0, iy0, ix1, iy1), OZ0 + WALL, RIM + 1, 'inside')
     # Four posts carry the corners of the board and leave room for the header pins and plugs
     for i, (x0, x1, y0, y1) in enumerate([(BX + 3, BX + 5.5, iy0, BY + 2.5), (BX + BW - 5.5, BX + BW - 3, iy0, BY + 2.5),
@@ -211,8 +219,11 @@ def box():
 def lid():
     p = Part('lid')
     p.boss('xy', lambda s, k: s.rect(k, OX0, OY0, OX1, OY1), RIM, OZ1, 'plate')
-    # Lip that grips the inside of the box
-    a, b = WALL + .15, WALL + .15 + 1.2
+    for i, ((x, y), ear, _) in enumerate(LID_SCREWS):
+        p.boss('xy', lambda s, k: s.rect(k, *ear), RIM, OZ1, f'ear_{i + 1}')
+        p.cut('xy', lambda s, k: s.circle(k, x, y, 3.4), RIM - 1, OZ1 + 1, f'screw_hole_{i + 1}')
+    # Lip that lines the lid up with the box
+    a, b = WALL + .25, WALL + .25 + 1.2
     def lip(s, k):
         for d in (a, b): s.rect(k, OX0 + d, OY0 + d, OX1 - d, OY1 - d)
     p.boss('xy', lip, 30.4, RIM + .5, 'lip')

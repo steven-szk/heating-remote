@@ -6,7 +6,7 @@
 
 [Watch in higher quality (MP4)](cad/turntable.mp4)
 
-> **Temporary proof of concept (branch `s3-prototype`):** this version runs on an ESP32-S3-Zero or S3 Super Mini without a screen, to test the idea with parts already at hand. The 3D parts and the animation are unchanged and still show the ESP32-C3 version with a screen, which is on the `main` branch.
+> **Temporary proof of concept (branch `s3-prototype`):** this version runs on an ESP32-S3-Zero or S3 Super Mini without a screen, to test the idea with parts already at hand. The box is still the one for the ESP32-C3 board, now with a screwed-on lid, and the animation still shows the version with a screen, which is on the `main` branch.
 
 ## Why
 
@@ -49,6 +49,7 @@ This logic is in [`panel_logic.h`](heating_remote/panel_logic.h), separate from 
 | 470 µF capacitor | Rated 10 V or higher |
 | 5 V 2 A USB charger and cable | Use a thick 20–22 AWG cable for runs over 3 m |
 | M4×20 screw and nut, M2 screws | To tighten the clamp and mount the servo |
+| 2 × M3×12 screws and nuts | To hold the lid of the box |
 | Hot glue | To attach the box to the clamp, and the board inside the box |
 | Blu Tack | To attach the shroud to the panel and block stray light. It comes off again, unlike glue |
 | Electrical tape | A few layers inside the clamp, to protect the panel |
@@ -69,12 +70,12 @@ Print files are in [`cad/stl/`](cad/stl). SolidWorks 2024 source files are in [`
 | `finger.STL` | Presses the button; fits over the servo horn | On its side, horn slot up, no supports |
 | `pad.STL` | Keeps the clamp screw from marking the panel | Screw recess up |
 | `box.STL` | Holds the board; glued to the right side of the clamp | Back down, no supports |
-| `lid.STL` | Closes the box, with openings for the screen and the BOOT button | Front down, no supports |
+| `lid.STL` | Closes the box with two screws, with openings for the screen and the BOOT button | Front down, no supports |
 | `light_shroud.STL` | Shields the light sensor; stuck over the red lamp with Blu Tack | Base down |
 
-The box sticks out 34 mm past the right edge of the panel, and the USB cable leaves from the bottom. If there is no room there, stick it anywhere the servo wire reaches.
+The box sticks out 37 mm past the right edge of the panel, and the USB cable leaves from the bottom. If there is no room there, stick it anywhere the servo wire reaches.
 
-The box was made for the slightly larger ESP32-C3 board, so an S3 board sits loosely in it. Hold it in place with a little hot glue, with the USB-C socket in the middle of its opening. The hole in the lid does not line up with the BOOT button, so upload the firmware before you close the box.
+The box was made for the slightly larger ESP32-C3 board, so an S3 board sits loosely in it. Hold it in place with a little hot glue, with the USB-C socket in the middle of its opening. The hole in the lid does not line up with the BOOT button, so take the lid off if you need BOOT. Slide the two M3 nuts into the slots in the ears of the box before you put the lid on.
 
 The bracket is designed for the sizes below. If your panel is different, change the numbers at the top of [`cad/build.py`](cad/build.py).
 
