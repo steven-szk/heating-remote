@@ -19,7 +19,7 @@
 <rect x="594" y="430" width="52" height="48" rx="4"/><rect x="592" y="72" width="70" height="40" rx="4"/></g>
 <g text-anchor="middle"><text x="130" y="145" font-weight="700">USB charger</text><text x="130" y="170">5 V, 2 A or more</text>
 <text x="280" y="138" font-size="14">USB cable</text>
-<text x="430" y="300" font-weight="700" font-size="20">ESP32-C3</text><text x="430" y="324" font-size="14">with 0.42" OLED</text>
+<text x="430" y="300" font-weight="700" font-size="20">ESP32-S3</text><text x="430" y="324" font-size="14">Zero or Super Mini</text>
 <text x="627" y="98" font-size="14">470µF</text>
 <text x="620" y="460" font-size="15">10kΩ</text></g>
 <text x="352" y="156">USB-C</text>

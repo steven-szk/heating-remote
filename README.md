@@ -6,6 +6,8 @@
 
 [Watch in higher quality (MP4)](cad/turntable.mp4)
 
+> **Temporary proof of concept (branch `s3-prototype`):** this version runs on an ESP32-S3-Zero or S3 Super Mini without a screen, to test the idea with parts already at hand. The 3D parts and the animation are unchanged and still show the ESP32-C3 version with a screen, which is on the `main` branch.
+
 ## Why
 
 Many homes in the UK still have a heating programmer like this Drayton one. To turn the heating on, you walk over and press SELECT three times. If you forget to turn it off before you leave, it stays on. A smart thermostat means changing the wiring, which is often not an option in a rented home.
@@ -18,7 +20,6 @@ This project leaves the panel as it is. A small device presses the button for yo
 - **Away from home:** check the status and turn the heating on or off in Telegram, from your account only
 - **Real status:** it reads the panel's red lamp, so changes made by hand show up too
 - **Manual control still works:** the finger rests clear of the SELECT button
-- **Tiny screen:** a 0.42 inch OLED shows ON or OFF, and says so if the WiFi or a press fails
 
 > **Status:** the firmware compiles, and the bracket has been assembled and checked for interference in SolidWorks. **None of it has been tested on a real panel yet**, so expect to adjust some sizes and angles.
 
@@ -42,19 +43,21 @@ This logic is in [`panel_logic.h`](heating_remote/panel_logic.h), separate from 
 
 | Part | Notes |
 |---|---|
-| ESP32-C3 board with 0.42" OLED | 25 × 20.5 mm, with USB-C, BOOT and RESET on the same side as the screen |
+| ESP32-S3-Zero or S3 Super Mini | 23.5 × 18 mm, with USB-C |
 | MG90S servo | With its single-arm horn and screws |
 | Phototransistor and 10 kΩ resistor | A visible-light type that responds to red, such as the TEPT5700 |
 | 470 µF capacitor | Rated 10 V or higher |
 | 5 V 2 A USB charger and cable | Use a thick 20–22 AWG cable for runs over 3 m |
 | M4×20 screw and nut, M2 screws | To tighten the clamp and mount the servo |
-| 1 mm rubber or foam, double-sided foam tape | To protect the panel, and to attach the shroud and the box |
+| Hot glue | To attach the box to the clamp, and the board inside the box |
+| Blu Tack | To attach the shroud to the panel and block stray light. It comes off again, unlike glue |
+| Electrical tape | A few layers inside the clamp, to protect the panel |
 
 ## Wiring
 
 ![Wiring diagram](wiring.svg)
 
-The screen is already connected on the board, so it needs no wiring. An ESP32-S3-Zero also works with the same pins, for example to test before the C3 arrives, but it has no screen.
+GPIO 1 and GPIO 10 are printed on both S3 boards as `1` and `10`. The ESP32-C3 board with a screen uses the same pins.
 
 ## 3D-printed bracket
 
@@ -65,11 +68,13 @@ Print files are in [`cad/stl/`](cad/stl). SolidWorks 2024 source files are in [`
 | `clamp.STL` | Grips the panel from the right and holds the servo | Wall side down, with supports under the front plate |
 | `finger.STL` | Presses the button; fits over the servo horn | On its side, horn slot up, no supports |
 | `pad.STL` | Keeps the clamp screw from marking the panel | Screw recess up |
-| `box.STL` | Holds the ESP32-C3; taped to the right side of the clamp | Back down, no supports |
+| `box.STL` | Holds the board; glued to the right side of the clamp | Back down, no supports |
 | `lid.STL` | Closes the box, with openings for the screen and the BOOT button | Front down, no supports |
-| `light_shroud.STL` | Shields the light sensor; taped over the red lamp | Base down |
+| `light_shroud.STL` | Shields the light sensor; stuck over the red lamp with Blu Tack | Base down |
 
-The box sticks out 34 mm past the right edge of the panel, and the USB cable leaves from the bottom. If there is no room there, tape it anywhere the servo wire reaches.
+The box sticks out 34 mm past the right edge of the panel, and the USB cable leaves from the bottom. If there is no room there, stick it anywhere the servo wire reaches.
+
+The box was made for the slightly larger ESP32-C3 board, so an S3 board sits loosely in it. Hold it in place with a little hot glue, with the USB-C socket in the middle of its opening. The hole in the lid does not line up with the BOOT button, so upload the firmware before you close the box.
 
 The bracket is designed for the sizes below. If your panel is different, change the numbers at the top of [`cad/build.py`](cad/build.py).
 
@@ -94,9 +99,9 @@ To render the animation again, you need Blender 5.2 and Pillow. The steps are at
 
 1. Open `heating_remote/heating_remote.ino` in the Arduino IDE and install ESP32 board support (compiled with 3.3.7).
 2. Copy `secrets.example.h` and name the copy `secrets.h`.
-3. Select the board **ESP32C3 Dev Module**, set **USB CDC On Boot** to **Enabled**, and choose the partition scheme **Minimal SPIFFS (1.9MB APP with OTA)**. For an ESP32-S3-Zero, select **ESP32S3 Dev Module** instead.
+3. Select the board **ESP32S3 Dev Module**, set **USB CDC On Boot** to **Enabled**, and choose the partition scheme **Minimal SPIFFS (1.9MB APP with OTA)**. If the board does not show up, hold BOOT while you plug it in. For the ESP32-C3 board with a screen, select **ESP32C3 Dev Module**, install **Adafruit SSD1306**, and set `USE_SCREEN` to `1` in `config.h`.
 4. Upload, then open the serial monitor at 115200 baud with the line ending set to New Line.
-5. Hold the sensor over the red lamp and note the mV reading when it is lit and unlit. The screen shows it too. Use them to set `LAMP_ON_MV` and `LAMP_OFF_MV` in `config.h`.
+5. Hold the sensor over the red lamp and note the mV reading when it is lit and unlit. Use them to set `LAMP_ON_MV` and `LAMP_OFF_MV` in `config.h`.
 6. Enter `90`, then fit the finger so that it almost touches SELECT. Increase the angle a little at a time until it just presses the button, and put that angle in `SERVO_PRESS_DEG`. If the finger moves the wrong way, decrease the angle instead, and set `SERVO_REST_DEG` to about 90 more than the press angle.
 7. Upload again and enter `p` to test. Each press should move the panel on by exactly one mode.
 
@@ -119,9 +124,8 @@ It runs from a USB charger, because WiFi has to stay connected for Apple Home. T
 - The WiFi radio sleeps between the router's beacons, and the processor runs at 80 MHz and rests between checks
 - The lamp is checked once a second, and one Telegram connection is kept open instead of making a new one each time
 - The servo gets no signal except while it moves
-- The screen dims 30 seconds after the last change. Press BOOT to brighten it. Set `SCREEN_STAYS_ON` to `false` in `config.h` to switch it off instead
 
-Espressif measured [about 21 mA](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32c3/api-guides/low-power-mode/low-power-mode-wifi.html) for the chip alone with WiFi connected in this sleep mode, at 160 MHz. The whole device has not been measured yet.
+Espressif measured [about 21 mA](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32c3/api-guides/low-power-mode/low-power-mode-wifi.html) for an ESP32-C3 chip alone with WiFi connected in this sleep mode, at 160 MHz. The S3 may differ. The whole device has not been measured yet.
 
 ## Safety
 

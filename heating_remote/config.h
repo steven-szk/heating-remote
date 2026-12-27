@@ -10,11 +10,16 @@
 #define USE_HOMEKIT 1
 #endif
 
-// Pins for the ESP32-C3 board with the built-in 0.42 inch OLED
+// 0 = ESP32-S3-Zero or S3 Super Mini without a screen, 1 = ESP32-C3 board with the 0.42 inch OLED
+#ifndef USE_SCREEN
+#define USE_SCREEN 0
+#endif
+
+// Pins. The servo and the light sensor use the same ones on all three boards.
 constexpr int PIN_SERVO = 10;
 constexpr int PIN_LIGHT = 1;           // must be one of GPIO 0-4, which can read a voltage
 #if CONFIG_IDF_TARGET_ESP32S3
-constexpr int PIN_BUTTON = 0;          // an ESP32-S3-Zero also works, for example to test without a screen
+constexpr int PIN_BUTTON = 0;
 #else
 constexpr int PIN_BUTTON = 9;          // BOOT button on the board: wakes the screen
 #endif

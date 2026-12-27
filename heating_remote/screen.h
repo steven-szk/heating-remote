@@ -1,9 +1,12 @@
 // The 72x40 OLED on the ESP32-C3 board
 #pragma once
+#include <Arduino.h>
+#include "config.h"
+
+#if USE_SCREEN
 #define SSD1306_NO_SPLASH
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
-#include "config.h"
 
 class Screen {
  public:
@@ -83,3 +86,14 @@ class Screen {
   uint32_t wokeAt_ = 0, movedAt_ = 0;
   int shift_ = 0;
 };
+
+#else
+
+// No screen fitted: the same functions, doing nothing
+class Screen {
+ public:
+  void begin() {}
+  void show(const String &, const String &) {}
+};
+
+#endif
